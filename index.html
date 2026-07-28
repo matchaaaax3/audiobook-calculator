@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audiobook Listening Time Calculator</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+            --accent: #bb86fc;
+            --border: #333333;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .calculator-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            text-align: center;
+            color: var(--accent);
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .time-inputs {
+            display: flex;
+            gap: 10px;
+        }
+
+        .time-field {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background-color: #2a2a2a;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+        }
+
+        .time-field input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-size: 1rem;
+            text-align: center;
+            outline: none;
+        }
+
+        .time-field span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-left: 4px;
+        }
+
+        .speed-input {
+            width: 100%;
+            background-color: #2a2a2a;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+            color: var(--text-main);
+            font-size: 1rem;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .results-container {
+            margin-top: 24px;
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .result-row:last-child {
+            margin-bottom: 0;
+            margin-top: 4px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .result-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .result-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .result-row:last-child .result-value {
+            color: var(--accent);
+            font-size: 1.3rem;
+        }
+
+        /* Remove spinner arrows on number inputs */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator-card">
+    <h2>Audiobook Calculator</h2>
+    
+    <!-- Current Time Input -->
+    <div class="input-group">
+        <label>Current Position</label>
+        <div class="time-inputs">
+            <div class="time-field">
+                <input type="number" id="currentHours" value="8" min="0" oninput="calculateTime()">
+                <span>h</span>
+            </div>
+            <div class="time-field">
+                <input type="number" id="currentMinutes" value="51" min="0" max="59" oninput="calculateTime()">
+                <span>m</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Target Time Input -->
+    <div class="input-group">
+        <label>Target Position</label>
+        <div class="time-inputs">
+            <div class="time-field">
+                <input type="number" id="targetHours" value="17" min="0" oninput="calculateTime()">
+                <span>h</span>
+            </div>
+            <div class="time-field">
+                <input type="number" id="targetMinutes" value="28" min="0" max="59" oninput="calculateTime()">
+                <span>m</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Playback Speed Input -->
+    <div class="input-group">
+        <label>Playback Speed</label>
+        <input type="number" id="speed" value="2.35" step="0.05" min="0.5" max="4.0" class="speed-input" oninput="calculateTime()">
+    </div>
+
+    <!-- Outputs -->
+    <div class="results-container">
+        <div class="result-row">
+            <span class="result-label">Content Gap:</span>
+            <span class="result-value" id="contentGapDisplay">8h 37m</span>
+        </div>
+        <div class="result-row">
+            <span class="result-label">Real-World Time Required:</span>
+            <span class="result-value" id="realTimeDisplay">3h 40m</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculateTime() {
+        // Get values from inputs
+        const currentH = parseInt(document.getElementById('currentHours').value) || 0;
+        const currentM = parseInt(document.getElementById('currentMinutes').value) || 0;
+        const targetH = parseInt(document.getElementById('targetHours').value) || 0;
+        const targetM = parseInt(document.getElementById('targetMinutes').value) || 0;
+        const speed = parseFloat(document.getElementById('speed').value) || 1.0;
+
+        // Convert to total minutes
+        const currentTotalMinutes = (currentH * 60) + currentM;
+        const targetTotalMinutes = (targetH * 60) + targetM;
+
+        // Calculate remaining content minutes
+        let contentGapMinutes = targetTotalMinutes - currentTotalMinutes;
+
+        // Handle case where target is before current position
+        if (contentGapMinutes < 0) {
+            document.getElementById('contentGapDisplay').textContent = "0h 0m";
+            document.getElementById('realTimeDisplay').textContent = "0h 0m";
+            return;
+        }
+
+        // Format and display Content Gap
+        const gapHours = Math.floor(contentGapMinutes / 60);
+        const gapMins = contentGapMinutes % 60;
+        document.getElementById('contentGapDisplay').textContent = `${gapHours}h ${gapMins}m`;
+
+        // Calculate actual real-world listening minutes needed
+        if (speed > 0) {
+            const realWorldMinutes = Math.ceil(contentGapMinutes / speed);
+            const realHours = Math.floor(realWorldMinutes / 60);
+            const realMins = realWorldMinutes % 60;
+            document.getElementById('realTimeDisplay').textContent = `${realHours}h ${realMins}m`;
+        } else {
+            document.getElementById('realTimeDisplay').textContent = "--";
+        }
+    }
+
+    // Run the calculation on initial page load
+    window.onload = calculateTime;
+</script>
+
+</body>
+</html>
